@@ -153,17 +153,17 @@ CLAWD_LIDS = """
 ................
 ................
 """
-# Codex: a terminal window with a >_ prompt for a face. Same 16x10 grid as
-# Clawd, so it walks on the same legs and waves the same arms.
+# Codex: the cloud of the Codex mark, its >_ prompt cut out as a face. Same
+# 16x10 grid as Clawd, so it walks on the same legs and waves the same arms.
 CODEX_BODY = """
+....###..###....
 ...##########...
 ..############..
 ..##.#########..
 ..###.########..
-..##.###...###..
-..############..
-..############..
+..##.##....###..
 ...##########...
+....###..###....
 ................
 ................
 """
@@ -189,13 +189,13 @@ CLAWD_PX = (1.5, 1.5)
 # makes them Claude. On white that coral is 3.1:1, barely over the 3:1 floor
 # for graphics, so the light theme takes the darker terracotta at 4.2:1.
 CLAUDE_CORAL = {"dark": "#D97757", "light": "#C15F3C"}
-# Codex takes the ChatGPT green; Gemini takes Google's four colours, darker
-# in the light theme so they hold up on white.
+# Codex takes the blue of the Codex mark; Gemini takes Google's four colours.
+# Both go darker in the light theme so they hold up on white.
 # Each palette maps a bitmap character to its colour; the first also paints
 # the arms and legs.
 CHARACTERS = {
     "claude": (CLAWD_BODY, {"#": CLAUDE_CORAL}),
-    "codex": (CODEX_BODY, {"#": {"dark": "#10A37F", "light": "#0E8A6C"}}),
+    "codex": (CODEX_BODY, {"#": {"dark": "#7A9DFF", "light": "#3941FF"}}),
     "gemini": (GEMINI_BODY, {
         "b": {"dark": "#3186FF", "light": "#1A73E8"},
         "r": {"dark": "#FC413D", "light": "#D93025"},
