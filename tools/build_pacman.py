@@ -36,7 +36,7 @@ CAST = (
     # (days behind, trait, seconds per stride, character)
     (5, "blink", 0.34, "claude"),
     (8, "wave", 0.30, "codex"),
-    (11, "hop", 0.38, "grok"),
+    (11, "hop", 0.38, "gemini"),
 )
 TRAIL = tuple(lag for lag, *_ in CAST)
 WAVE = 0.28                # one arms-down, arms-up cycle
@@ -167,16 +167,17 @@ CODEX_BODY = """
 ................
 ................
 """
-# Grok: a round body cut by a diagonal slash, after the Grok mark.
-GROK_BODY = """
-.....######.....
-...########.#...
-..########.###..
-..#######.####..
-..######.#####..
-..#####.######..
-...###.######...
-......#####.....
+# Gemini: the four-point sparkle. Letters are colours (see CHARACTERS): blue,
+# with the red, yellow and green glints of the 2025 Gemini mark.
+GEMINI_BODY = """
+.......rr.......
+......rrrb......
+.....rrbbbb.....
+..yyyybbbbbbbb..
+..yyyybbbbbbbb..
+.....gbbbbb.....
+......gbbb......
+.......bb.......
 ................
 ................
 """
@@ -188,11 +189,19 @@ CLAWD_PX = (1.5, 1.5)
 # makes them Claude. On white that coral is 3.1:1, barely over the 3:1 floor
 # for graphics, so the light theme takes the darker terracotta at 4.2:1.
 CLAUDE_CORAL = {"dark": "#D97757", "light": "#C15F3C"}
-# Codex takes the ChatGPT green; Grok is monochrome like the xAI mark.
+# Codex takes the ChatGPT green; Gemini takes Google's four colours, darker
+# in the light theme so they hold up on white.
+# Each palette maps a bitmap character to its colour; the first also paints
+# the arms and legs.
 CHARACTERS = {
-    "claude": (CLAWD_BODY, CLAUDE_CORAL),
-    "codex": (CODEX_BODY, {"dark": "#10A37F", "light": "#0E8A6C"}),
-    "grok": (GROK_BODY, {"dark": "#F0F6FC", "light": "#1F2328"}),
+    "claude": (CLAWD_BODY, {"#": CLAUDE_CORAL}),
+    "codex": (CODEX_BODY, {"#": {"dark": "#10A37F", "light": "#0E8A6C"}}),
+    "gemini": (GEMINI_BODY, {
+        "b": {"dark": "#3186FF", "light": "#1A73E8"},
+        "r": {"dark": "#FC413D", "light": "#D93025"},
+        "y": {"dark": "#FBBC04", "light": "#E37400"},
+        "g": {"dark": "#00B95C", "light": "#188038"},
+    }),
 }
 
 
@@ -200,19 +209,19 @@ def bitmap(art: str) -> list[str]:
     return [r for r in art.strip("\n").split("\n") if r]
 
 
-def sprite_path(rows: list[str], pw: float = U, ph: float = U) -> str:
-    """Merge a bitmap into one path of horizontal pixel runs, centred on 0,0."""
+def sprite_path(rows: list[str], pw: float = U, ph: float = U, ink: str = "#") -> str:
+    """Merge a bitmap's ink pixels into one path of horizontal runs, centred on 0,0."""
     h, w = len(rows), max(len(r) for r in rows)
     x0, y0 = -w * pw / 2, -h * ph / 2
     d = []
     for y, row in enumerate(rows):
         x = 0
         while x < len(row):
-            if row[x] != "#":
+            if row[x] != ink:
                 x += 1
                 continue
             run = x
-            while run < len(row) and row[run] == "#":
+            while run < len(row) and row[run] == ink:
                 run += 1
             d.append(f"M{x0 + x * pw:g} {y0 + y * ph:g}h{(run - x) * pw:g}v{ph:g}h{-(run - x) * pw:g}z")
             x = run
@@ -390,9 +399,10 @@ def build(theme: str, cal: dict) -> str:
 
     for lag, trait, stride, who in CAST:
         keys, _ = tl.motion(lag)
-        art, colour = CHARACTERS[who]
-        parts = [f'<path d="{sprite_path(bitmap(art), *CLAWD_PX)}"/>',
-                 flip("legs_a", "legs_b", stride)]
+        art, palette = CHARACTERS[who]
+        parts = [f'<path fill="{colour[theme]}" d="{sprite_path(bitmap(art), *CLAWD_PX, ink)}"/>'
+                 for ink, colour in palette.items()]
+        parts.append(flip("legs_a", "legs_b", stride))
         parts.append(flip("arms_down", "arms_up", WAVE) if trait == "wave"
                      else f'<path d="{layer["arms_down"]}"/>')
         if trait == "blink":
@@ -407,7 +417,7 @@ def build(theme: str, cal: dict) -> str:
             body = (f'<g><animateTransform attributeName="transform" type="translate" '
                     f'values="0,0;0,{-CLAWD_PX[1]:g}" keyTimes="0;0.5" dur="{stride}s" '
                     f'calcMode="discrete" repeatCount="indefinite"/>{body}</g>')
-        sprites.append(f'<g>{anim_translate(tl, keys)}<g fill="{colour[theme]}">{body}</g></g>')
+        sprites.append(f'<g>{anim_translate(tl, keys)}<g fill="{next(iter(palette.values()))[theme]}">{body}</g></g>')
 
     keys, heads = tl.motion(0)
     rot = (f'<animateTransform attributeName="transform" type="rotate" '
